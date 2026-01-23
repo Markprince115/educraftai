@@ -148,7 +148,7 @@ const Signup = () => {
 
         <Button 
           type="submit" 
-          className="w-full bg-purple-600 hover:bg-purple-800"
+          className="w-full bg-neutral-800 hover:bg-neutral-600"
           disabled={isLoading}
         >
           {isLoading ? (

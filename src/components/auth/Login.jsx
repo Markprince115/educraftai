@@ -53,7 +53,7 @@ const Login = () => {
       <CardHeader className="text-center">
         <CardTitle className="text-2xl font-bold">Welcome Back</CardTitle>
         <CardDescription>
-          Sign in to your EMEGO<sup>3</sup> account
+          Sign in with your EducraftAi account
         </CardDescription>
       </CardHeader>
       <CardContent>
@@ -89,7 +89,7 @@ const Login = () => {
 
             <Button 
               type="submit" 
-              className="w-full bg-purple-600 hover:bg-purple-700"
+              className="w-full bg-neutral-800 hover:bg-neutral-600"
               disabled={isLoading}
             >
               {isLoading ? (
@@ -108,7 +108,7 @@ const Login = () => {
                 Don't have an account?{' '}
                 <Link 
                   href="/signup" 
-                  className="text-purple-600 hover:text-purple-700 font-medium ml-1"
+                  className="text-neutral-800 hover:text-neutral-600 font-bold ml-1"
                 >
                   Sign Up
                 </Link>

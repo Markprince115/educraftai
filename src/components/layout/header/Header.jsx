@@ -1,6 +1,3 @@
-// header with the logo text(educraftai with a notebook symbol) while dark and light theme toggle and login or sign up button. if user logged in display user icon with a dropdown for dashboard and logout
-// use themestore logic and theme logic i created from store/themestore.js for the theme toggle
-// i created auth logic too use that instead of clerk
 'use client';
 import React from "react";
 import useAuthStore, { selectUser, selectIsAuthenticated } from "../../../../store/AuthStore";

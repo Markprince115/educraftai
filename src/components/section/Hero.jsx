@@ -212,16 +212,16 @@ const Hero = () => {
                 </h3>
               </div>
               <pre className={`mt-2 w-full bg-gray-900/5 dark:bg-white/5 p-5 rounded-lg text-sm text-gray-800 dark:text-gray-200 overflow-auto font-mono border border-gray-200/30 dark:border-gray-700/30 ${poppins.className}`}>
-{`Lesson Title: Ecosystems
-Grade: 6
-Objectives:
-- Identify biotic and abiotic factors
-- Describe food chains
+                {`Lesson Title: Ecosystems
+                Grade: 6
+                Objectives:
+                - Identify biotic and abiotic factors
+                - Describe food chains
 
-Activities:
-1) Warm-up: Quick concept map (10 mins)
-2) Group activity: Build a food chain (20 mins)
-3) Assessment: Exit ticket (5 mins)`}
+                Activities:
+                1) Warm-up: Quick concept map (10 mins)
+                2) Group activity: Build a food chain (20 mins)
+                3) Assessment: Exit ticket (5 mins)`}
               </pre>
             </div>
           </motion.div>

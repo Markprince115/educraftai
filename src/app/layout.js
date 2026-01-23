@@ -1,9 +1,10 @@
-import { Poppins } from "next/font/google";
+import { Montserrat } from "next/font/google";
 import "./globals.css";
 import Header from "@/components/layout/header/Header";
 import { Toaster } from "@/components/ui/sonner";
 
-const poppins = Poppins({
+
+const poppins = Montserrat({
   subsets: ["latin"],
   weight: ["400", "500", "600", "700"],
   variable: "--font-poppins",
@@ -21,9 +22,16 @@ export default function RootLayout({ children }) {
       <body
         className={`${poppins.variable} font-poppins antialiased`}
       >
+      <ThemeProvider
+        attribute="class"
+            defaultTheme="system"
+            enableSystem
+            disableTransitionOnChange
+      >
           <Header/>
           <Toaster richColors position="top-right" />
           {children}
+      </ThemeProvider>
       </body>
     </html>
   );

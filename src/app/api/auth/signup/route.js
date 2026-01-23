@@ -1,81 +1,103 @@
 import { NextResponse } from "next/server";
-import { hashPassword, generateToken } from "@/lib/auth";
+import { hashPassword, generateToken, validatePasswordStrength } from "@/lib/auth";
+import { withoutAuth } from "@/lib/api-security";
 import { z } from "zod";
 import prisma from "@/lib/prisma";
 
-// Signup schema
+// Signup schema with enhanced validation
 const signupSchema = z.object({
-  username: z.string().min(3).max(20),
-  email: z.string().email(),
-  password: z.string().min(8).max(100),
-  role: z.enum(["CREATOR", "VIEWER"]),
+  username: z.string()
+    .min(3, "Username must be at least 3 characters")
+    .max(20, "Username must not exceed 20 characters")
+    .regex(/^[a-zA-Z0-9_-]+$/, "Username can only contain letters, numbers, underscores, and hyphens"),
+  email: z.string()
+    .email("Invalid email format"),
+  password: z.string()
+    .min(8, "Password must be at least 8 characters"),
 });
 
-export async function POST(request) {
-  try {
-    const body = await request.json();
-    const parsedBody = signupSchema.safeParse(body);
-    
-    if (!parsedBody.success) {
-      return NextResponse.json(
-        { error: "Invalid input", details: parsedBody.error.errors },
-        { status: 400 }
-      );
-    }
-    
-    const { username, email, password, role } = parsedBody.data;
-
-    // Check if user already exists
-    const existingUser = await prisma.user.findFirst({
-      where: { 
-        OR: [
-          { email },
-          { username }
-        ]
-      },
-    });
-    
-    if (existingUser) {
-      return NextResponse.json(
-        { error: "User with this email or username already exists" },
-        { status: 400 }
-      );
-    }
-
-    // Hash password
-    const hashedPassword = await hashPassword(password);
-    
-    // Create user in database
-    const newUser = await prisma.user.create({
-      data: {
-        username,
-        email,
-        password: hashedPassword,
-        role,
-      },
-    });
-
-    // Generate token
-    const token = generateToken(newUser, newUser.role);
-    
-    // Return user and token (exclude password)
+async function handlePOST(request) {
+  const body = await request.json();
+  const parsedBody = signupSchema.safeParse(body);
+  
+  if (!parsedBody.success) {
     return NextResponse.json(
-      {
-        user: { 
-          id: newUser.id, 
-          username: newUser.username, 
-          email: newUser.email, 
-          role: newUser.role 
-        },
-        token,
-      },
-      { status: 201 }
-    );
-  } catch (error) {
-    console.error("Error during signup:", error);
-    return NextResponse.json(
-      { error: "Internal Server Error" },
-      { status: 500 }
+      { error: "Invalid input", details: parsedBody.error.errors },
+      { status: 400 }
     );
   }
+  
+  const { username, email, password } = parsedBody.data;
+
+  // Validate password strength
+  const passwordStrength = validatePasswordStrength(password);
+  if (!passwordStrength.isValid) {
+    return NextResponse.json(
+      { 
+        error: "Password does not meet security requirements",
+        details: passwordStrength.message 
+      },
+      { status: 400 }
+    );
+  }
+
+  // Check if user already exists
+  const existingUser = await prisma.user.findFirst({
+    where: { 
+      OR: [
+        { email: email.toLowerCase() },
+        { username: username.toLowerCase() }
+      ]
+    },
+  });
+  
+  if (existingUser) {
+    const field = existingUser.email === email.toLowerCase() ? "email" : "username";
+    return NextResponse.json(
+      { error: `User with this ${field} already exists` },
+      { status: 409 }
+    );
+  }
+
+  // Hash password
+  const hashedPassword = await hashPassword(password);
+  
+  // Create user in database with default USER role
+  const newUser = await prisma.user.create({
+    data: {
+      username: username.toLowerCase(),
+      email: email.toLowerCase(),
+      password: hashedPassword,
+      role: "USER",
+    },
+  });
+
+  // Generate token
+  const token = generateToken(newUser, newUser.role);
+
+  // Create session in database
+  await prisma.session.create({
+    data: {
+      userId: newUser.id,
+      token,
+      expiresAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000), // 7 days
+    },
+  });
+  
+  // Return user and token (exclude password)
+  return NextResponse.json(
+    {
+      message: "User registered successfully",
+      user: { 
+        id: newUser.id, 
+        username: newUser.username, 
+        email: newUser.email, 
+        role: newUser.role 
+      },
+      token,
+    },
+    { status: 201 }
+  );
 }
+
+export const POST = withoutAuth(handlePOST);

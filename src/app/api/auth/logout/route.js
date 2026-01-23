@@ -1,17 +1,23 @@
-// logout user session api route
-import { NextResponse } from 'next/server';
+import { NextResponse } from "next/server";
+import { withAuth, getAuthUser } from "@/lib/api-security";
+import prisma from "@/lib/prisma";
 
-export async function POST(request) {
-  // Clear the token cookie by setting it to an empty value and expiring it immediately
-  const response = NextResponse.json({ message: 'Logged out successfully' });
-  response.cookies.set('token', '', {
-    httpOnly: true,
-    secure: process.env.NODE_ENV === 'production',
-    sameSite: 'strict',
-    maxAge: 0,
-    name: 'token',
-    value: '',
-    path: '/',
-  });
-  return response;
-};
+async function handlePOST(request) {
+  const { userId } = getAuthUser(request);
+  const authHeader = request.headers.get("authorization");
+  const token = authHeader?.split(" ")[1];
+
+  if (token) {
+    // Delete session from database
+    await prisma.session.deleteMany({
+      where: {
+        token,
+        userId,
+      },
+    });
+  }
+
+  return NextResponse.json({ message: "Logged out successfully" });
+}
+
+export const POST = withAuth(handlePOST);

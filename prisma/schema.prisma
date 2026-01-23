@@ -15,18 +15,46 @@ datasource db {
 }
 
 
-//create user model with username, email, role and password
-model User {
-  id        String   @id @default(uuid())
-  username  String   @unique
-  email     String   @unique
-  password  String
-  role      Role     @default(VIEWER)
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-}
+// user auth model with forgot password, otp to reset password, is email verified fields
 
 enum Role {
-  CREATOR
-  VIEWER
+  USER
+  AI
+}
+
+model User {
+  id                String           @id @default(cuid())
+  username          String           @unique
+  email             String           @unique
+  password          String
+  name              String?
+  role              Role             @default(USER)
+  isEmailVerified   Boolean          @default(false)
+  createdAt         DateTime         @default(now())
+  updatedAt         DateTime         @updatedAt
+  forgotPasswords   ForgotPassword[]
+  sessions          Session[]
+}
+
+model ForgotPassword {
+  id        String   @id @default(cuid())
+  userId    String
+  otp       String
+  expiry    DateTime
+  createdAt DateTime @default(now())
+
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+// session model to store user sessions
+model Session {
+  id        String   @id @default(cuid())
+  userId    String
+  token     String   @unique
+  createdAt DateTime @default(now())
+  expiresAt DateTime
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  @@index([userId])
 }

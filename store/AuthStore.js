@@ -15,89 +15,93 @@ const useAuthStore = create(
   devtools(
     persist(
       (set, get) => ({
+        // core state
         user: null,
         token: null,
         isLoading: false,
         error: null,
         isAuthenticated: false,
 
-        setUser: (user) => set({ user }),
-        setToken: (token) => set({ token }),
-        setIsLoading: (isLoading) => set({ isLoading }),
-        setError: (error) => set({ error }),
-        setAuth: (user, token)=> set({
-          user,
-          token,
-          isAuthenticated: true
-        }),
+        // setters (keep them small to avoid creating new objects unnecessarily)
+        setUser: (user) => set(() => ({ user })),
+        setToken: (token) => set(() => ({ token })),
+        setIsLoading: (isLoading) => set(() => ({ isLoading })),
+        setError: (error) => set(() => ({ error })),
+        setAuth: (user, token) =>
+          set(() => ({ user, token, isAuthenticated: true })),
 
+        // actions
         login: async (email, password) => {
-          set({ isLoading: true, error: null });
+          set(() => ({ isLoading: true, error: null }));
           try {
-            const { data } = await api.post('/auth/login', {
-              email,
-              password,
-            });
+            const { data } = await api.post('/auth/login', { email, password });
 
-            set({ 
-              user: data.user, 
-              token: data.token, 
-              isLoading: false 
-            });
-            
-            // Set token in localStorage and axios defaults
-            localStorage.setItem('token', data.token);
+            // update store (persist middleware will save token)
+            set(() => ({ user: data.user, token: data.token, isLoading: false, isAuthenticated: true }));
+
+            // update axios header for subsequent requests
             api.defaults.headers.common['Authorization'] = `Bearer ${data.token}`;
-            
+
             return data;
           } catch (error) {
             const errorMessage = error.response?.data?.error || error.message || 'Login failed';
-            set({ error: errorMessage, isLoading: false });
+            set(() => ({ error: errorMessage, isLoading: false }));
             throw new Error(errorMessage);
           }
         },
 
         logout: () => {
-          localStorage.removeItem('token');
+          // clear persisted token via persist middleware
+          set(() => ({ user: null, token: null, isAuthenticated: false }));
           delete api.defaults.headers.common['Authorization'];
-          set({ user: null, token: null, isAuthenticated: false });
         },
 
         fetchUserFromToken: async () => {
-          const token = localStorage.getItem('token');
-          if (!token) return;
+          const token = get().token;
+          if (!token) return null;
 
-          set({ isLoading: true, error: null });
+          set(() => ({ isLoading: true, error: null }));
           try {
             api.defaults.headers.common['Authorization'] = `Bearer ${token}`;
             const { data: user } = await api.get('/auth/me');
-            
+
             if (user) {
-              set({ user, token, isLoading: false });
-            } else {
-              throw new Error('Invalid token');
+              set(() => ({ user, isLoading: false, isAuthenticated: true }));
+              return user;
             }
+
+            throw new Error('Invalid token');
           } catch (error) {
             const errorMessage = error.response?.data?.error || error.message || 'Failed to fetch user';
-            set({ error: errorMessage, isLoading: false });
-            localStorage.removeItem('token');
+            // clear token on failure
+            set(() => ({ error: errorMessage, isLoading: false, user: null, token: null, isAuthenticated: false }));
             delete api.defaults.headers.common['Authorization'];
+            return null;
           }
         },
 
         initialize: async () => {
-          const token = localStorage.getItem('token');
-          if (token) {
-            get().fetchUserFromToken();
-          }
+          // prefer reading token from the store (rehydrated by persist middleware)
+          const token = get().token;
+          if (!token) return;
+
+          // set axios header and fetch user
+          api.defaults.headers.common['Authorization'] = `Bearer ${token}`;
+          await get().fetchUserFromToken();
         },
       }),
       {
         name: 'auth-storage',
+        // only persist token to minimize stored data and rehydration cost
         partialize: (state) => ({ token: state.token }),
       }
     )
   )
 );
+
+// Helper selectors to encourage component-level selection and fewer re-renders
+export const selectUser = (state) => state.user;
+export const selectToken = (state) => state.token;
+export const selectIsAuthenticated = (state) => state.isAuthenticated;
 
 export default useAuthStore;

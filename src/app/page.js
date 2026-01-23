@@ -1,14 +1,9 @@
-import Hero from "@/components/sections/Hero"
-import HowItWorks from "@/components/sections/HowItWorks"
-import Testimonial from "@/components/sections/Testimonial"
-
+import Hero from "@/components/section/Hero"
 
 export default function Home() {
   return (
     <main className="min-h-screen">
       <Hero />
-      <Testimonial />
-      <HowItWorks />
     </main>
   )
 }

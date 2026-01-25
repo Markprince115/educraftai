@@ -15,35 +15,54 @@ export const generateLessonContent = async (
     mode
 ) => {
     const model = getGenerativeModel();
-    let prompt = "";
+    let systemPrompt = "";
+    let userPrompt = "";
 
-    if (mode === 'notes') {
-        prompt = `You are an expert educator creating a comprehensive lesson note on "${topic}" for ${studentClass} students. Generate a detailed, well-structured lesson note with the following specifications:
-        **Please provide the following sections in detail:**
-        1. **LESSON OBJECTIVES**
-        - List 3-5 specific, measurable learning objectives using action verbs (understand, analyze, demonstrate, create, etc.)
-        - Each objective should be clear and achievable within the lesson timeframe
-        2. **LESSON CONTENT (Main Note)**
-        - Provide comprehensive, detailed content covering the topic
-        - Include clear definitions of key terms
-        - Break down into logical subtopics with thorough explanations
-        - Use examples, analogies, or real-world applications where appropriate
-        - Ensure content is age-appropriate for ${studentClass}
-        3. **KEY POINTS**
-        - Summarize 5-7 essential takeaways students should remember
-        - Make these concise but informative
-        4. **LESSON PLAN STRUCTURE**
-        - Introduction/Hook (5-7 minutes): Engaging starter activity
-        - Main Teaching (20-25 minutes): Step-by-step instructional activities
-        - Guided Practice (10 minutes): Activities for student application
-        - Conclusion (5 minutes): Summary and closure
-        5. **EVALUATION/ASSESSMENT**
-        - Formative assessment methods during the lesson
-        - 5-8 assessment questions (mix of difficulty levels)
-        - Suggested homework or follow-up activities
-        - Success criteria for measuring learning outcomes
-        Format the response with clear headers and structured content that a teacher can directly use in the classroom.`;
+    if (mode === 'study Note') {
+        systemPrompt = `You are an expert educational content creator specializing in creating clear, comprehensive study notes. Your notes should be:
+        - Well-organized with clear headings and subheadings
+        - Written at the appropriate reading level for the student
+        - Include key concepts, definitions, and examples
+        - Use bullet points and numbered lists for clarity
+        - Include memory aids or mnemonics where helpful
+        - End with a brief summary of key takeaways`
+
+        userPrompt = `Create a detailed study note on the topic "${topic}" for a class of "${studentClass}". The lesson plan should include learning objectives, key concepts to be covered, suggested activities, and assessment methods.`;
+    } else if (mode === 'lesson Plan') {
+        systemPrompt = `You are an expert curriculum designer and educator. Create detailed, standards-aligned lesson plans that are:
+        - Clearly structured with timing for each section
+        - Include engaging activities and discussions
+        - Have measurable learning objectives
+        - Include assessment strategies
+        - Provide differentiation suggestions for diverse learners
+        - Include required materials and resources`
+
+        userPrompt = `Create a detailed ${duration}-minute lesson plan on "${topic}" for ${gradeLevelDescriptions[gradeLevel] || gradeLevel} students.
+
+        ${objectives ? `Learning objectives to focus on: ${objectives}` : ""}
+
+        Please structure the lesson plan with:
+        1. Lesson Overview (topic, grade level, duration)
+        2. Learning Objectives (3-5 measurable objectives)
+        3. Materials Needed
+        4. Lesson Outline with Timing:
+        - Introduction/Hook
+        - Direct Instruction
+        - Guided Practice
+        - Independent Practice
+        - Closure/Summary
+        5. Assessment Strategies
+        6. Differentiation Suggestions
+        7. Extension Activities (if time permits)
+
+        Make the activities age-appropriate and engaging.`;
     }
-    const result = await model.generateContent(prompt);
-    return result.response.text();
+    const response = await model.generateMessage({
+        temperature: 0.7,
+        maxOutputTokens: 1000,
+        system: systemPrompt,
+        user: userPrompt,
+    });
+    return response.candidates[0].content;
+
 };

@@ -13,10 +13,14 @@ export function middleware(request) {
     "/api/auth/login",
     "/api/auth/signup",
     "/api/auth/logout",
+    "/",
   ];
 
-  // Check if the route is public
-  const isPublicRoute = publicRoutes.some((route) => pathname.startsWith(route));
+  // Check if the route is public. Treat root `/` as exact match,
+  // other entries use startsWith to allow nested public paths.
+  const isPublicRoute = publicRoutes.some((route) =>
+    route === "/" ? pathname === "/" : pathname.startsWith(route)
+  );
 
   if (isPublicRoute) {
     return NextResponse.next();

@@ -2,6 +2,7 @@ import { Montserrat } from "next/font/google";
 import "./globals.css";
 import Header from "@/components/layout/header/Header";
 import { Toaster } from "@/components/ui/sonner";
+import { ThemeProvider } from "@/provider/themeProvider";
 
 
 const poppins = Montserrat({
@@ -12,8 +13,8 @@ const poppins = Montserrat({
 });
 
 export const metadata = {
-  title: "EMEGO TV | Home Page",
-  description: "social application, web application, social web app design, social webapp website",
+  title: "EducraftAi | Home",
+  description: "An Ai saas web application that generates study note and lesson plans for educators.",
 };
 
 export default function RootLayout({ children }) {

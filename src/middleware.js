@@ -11,6 +11,9 @@ export function middleware(request) {
     "/api/auth/login",
     "/api/auth/signup",
     "/api/auth/logout",
+    "/api/auth/forgot-password",
+    "/login",
+    "/signup",
     "/",
   ];
 
@@ -24,7 +27,34 @@ export function middleware(request) {
     return NextResponse.next();
   }
 
-  // For protected routes, validate the token
+  // Protect dashboard and other authenticated pages
+  if (pathname.startsWith("/dashboard") || pathname.startsWith("/profile")) {
+    const authHeader = request.headers.get("authorization");
+    const token = authHeader?.split(" ")[1] || request.cookies.get("auth-token")?.value;
+
+    if (!token) {
+      return NextResponse.redirect(new URL("/login", request.url));
+    }
+
+    const decoded = verifyToken(token);
+    if (!decoded) {
+      return NextResponse.redirect(new URL("/login", request.url));
+    }
+
+    // Add user info to request headers
+    const requestHeaders = new Headers(request.headers);
+    requestHeaders.set("x-user-id", decoded.userId);
+    requestHeaders.set("x-user-email", decoded.email);
+    requestHeaders.set("x-user-role", decoded.role);
+
+    return NextResponse.next({
+      request: {
+        headers: requestHeaders,
+      },
+    });
+  }
+
+  // For protected API routes, validate the token
   if (pathname.startsWith("/api")) {
     const authHeader = request.headers.get("authorization");
     const token = authHeader?.split(" ")[1]; // Extract token from "Bearer <token>"

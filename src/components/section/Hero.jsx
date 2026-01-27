@@ -1,7 +1,7 @@
 'use client'
 import React, { useState } from 'react'
 import Link from 'next/link'
-import { BookOpen, FileText, Zap, Brain, Rocket, ArrowRight, GraduationCap, Users } from 'lucide-react'
+import { BookOpen, FileText, Brain, ArrowRight, GraduationCap } from 'lucide-react'
 import { useTheme } from 'next-themes'
 import { motion, AnimatePresence } from 'framer-motion'
 import { Poppins } from 'next/font/google'
@@ -127,7 +127,7 @@ const Hero = () => {
         >
           <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-neutral-700/10 dark:bg-neutral-600/20 border border-neutral-500/20 dark:border-neutral-400/20 backdrop-blur-sm">
             <span className={`text-sm font-semibold text-neutral-700 dark:text-neutral-200 ${poppins.className}`}>
-              AI powered education platform
+              Powered by Gemini Ai
             </span>
           </div>
         </motion.div>
@@ -156,7 +156,7 @@ const Hero = () => {
 
             {/* Description */}
             <motion.p 
-              className={`text-xl sm:text-sm text-neutral-600 dark:text-neutral-300 text-center ${poppins.className}`}
+              className={`text-xl sm:text-sm text-neutral-500 dark:text-neutral-300 text-center ${poppins.className}`}
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.8, delay: 0.4 }}
@@ -173,7 +173,7 @@ const Hero = () => {
             >
               <Link 
                 href="/signup" 
-                className={`group inline-flex items-center gap-3 px-7 py-3 text-white text-neutral-200 dark:text-neutral-900 rounded-full bg-neutral-700 dark:bg-neutral-50 font-bold text-lg shadow-xl shadow-neutral-500/25 hover:shadow-2xl hover:shadow-blue-500/40 transition-all duration-300 ${poppins.className}`}
+                className={`group inline-flex items-center gap-3 px-7 py-3 text-neutral-50 dark:text-neutral-900 rounded-full bg-neutral-700 dark:bg-neutral-50 font-bold text-lg shadow-xl shadow-neutral-500/25 hover:shadow-2xl hover:shadow-blue-500/40 transition-all duration-300 ${poppins.className}`}
               >
                 Get started now
                 <ArrowRight className="w-6 h-6 group-hover:translate-x-1 transition-transform" />

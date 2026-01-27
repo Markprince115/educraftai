@@ -69,12 +69,20 @@ const Header = () => {
                         </div>
                     </div>
                 ) : (
-                    <Link
-                        href="/login"
-                        className="px-4 py-2 bg-transparent border border-neutral-500 rounded-full text-neutral-600 dark:text-white hover:bg-neutral-500"
-                    >
-                        Login / Sign Up
-                    </Link>
+                    <div className="flex items-center justify-center gap-2">
+                        <Link
+                            href="/login"
+                            className="px-5 py-1 bg-transparent border border-neutral-500 rounded-full text-neutral-600 dark:text-white hover:bg-neutral-500"
+                        >
+                            Login
+                        </Link>
+                        <Link
+                            href="/signup"
+                            className="px-5 py-1 bg-transparent border border-neutral-500 rounded-full text-neutral-600 dark:text-white hover:bg-neutral-500"
+                        >
+                            Signp
+                        </Link>
+                    </div>
                 )}
             </div>
         </header>

@@ -1,5 +1,4 @@
 import jwt from "jsonwebtoken";
-import prisma from "./prisma";
 
 // JWT secret key
 const JWT_SECRET = process.env.JWT_SECRET || "your_jwt_secret_key";
@@ -24,7 +23,11 @@ export function verifyToken(token) {
 }
 
 // get user from token
+// Note: This function requires Node.js runtime (not edge runtime)
+// Use this only in API routes, not in middleware
 export async function getUserFromToken(token) {
+    // Lazy load Prisma to avoid edge runtime issues
+    const { default: prisma } = await import("./prisma");
     const decoded = verifyToken(token);
     if (!decoded) return null;
     const user = await prisma.user.findUnique({

@@ -10,7 +10,10 @@ export async function hashPassword(password) {
     const salt = await bcrypt.genSalt(10);
     return await bcrypt.hash(password, salt);
   } catch (error) {
-    console.error("Error hashing password:", error);
+    // Don't log password or sensitive data
+    if (process.env.NODE_ENV === "development") {
+      console.error("Error hashing password:", error.message);
+    }
     throw new Error("Failed to hash password");
   }
 }
@@ -25,7 +28,10 @@ export async function comparePassword(password, hashedPassword) {
   try {
     return await bcrypt.compare(password, hashedPassword);
   } catch (error) {
-    console.error("Error comparing passwords:", error);
+    // Don't log password or sensitive data
+    if (process.env.NODE_ENV === "development") {
+      console.error("Error comparing passwords:", error.message);
+    }
     return false;
   }
 }

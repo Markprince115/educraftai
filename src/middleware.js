@@ -1,10 +1,8 @@
 import { NextResponse } from "next/server";
 import { verifyToken } from "@/lib/jwt";
 
-/**
- * Middleware to authenticate requests using JWT tokens
- * Routes protected: All /api routes except /api/auth/login, /api/auth/signup, /api/auth/logout
- */
+ //Middleware to authenticate requests using JWT tokens
+ //protect all api routes except for auth routes and home page routesssss
 export function middleware(request) {
   const { pathname } = request.nextUrl;
 

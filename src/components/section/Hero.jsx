@@ -1,9 +1,9 @@
 'use client'
-import React from 'react'
+import React, { useState } from 'react'
 import Link from 'next/link'
-import { BookOpen, FileText, Zap, Sparkles, Brain, Rocket, ArrowRight } from 'lucide-react'
+import { BookOpen, FileText, Zap, Brain, Rocket, ArrowRight, GraduationCap, Users } from 'lucide-react'
 import { useTheme } from 'next-themes'
-import { motion } from 'framer-motion'
+import { motion, AnimatePresence } from 'framer-motion'
 import { Poppins } from 'next/font/google'
 
 const poppins = Poppins({
@@ -12,240 +12,311 @@ const poppins = Poppins({
   display: 'swap',
 })
 
-const FloatingIcon = ({ Icon, label, style, delay = 0 }) => (
-  <motion.div
+const FeatureIcon = ({ Icon, label, isActive, onClick, delay = 0 }) => (
+  <motion.button
     initial={{ opacity: 0, y: 20 }}
     animate={{ opacity: 1, y: 0 }}
-    transition={{ duration: 0.6, delay }}
-    className={`absolute flex items-center space-x-2 p-3 rounded-xl shadow-xl backdrop-blur-md bg-white/80 dark:bg-gray-800/80 border border-gray-200/50 dark:border-gray-700/50 text-sm ${style}`}
-    whileHover={{ scale: 1.05, y: -5 }}
-    aria-hidden
+    transition={{ duration: 0.5, delay }}
+    onClick={onClick}
+    className={`flex flex-col items-center gap-2 p-2 rounded-2xl transition-all duration-300 ${
+      isActive
+        ? 'bg-gradient-to-br from-blue-50 to-purple-50 dark:from-blue-950/30 dark:to-purple-950/30 border-2 border-blue-500/50 dark:border-blue-400/50'
+        : 'bg-white/50 dark:bg-gray-800/50 border-2 border-transparent hover:border-gray-200 dark:hover:border-gray-700'
+    }`}
+    whileHover={{ scale: 1.05, y: -2 }}
+    whileTap={{ scale: 0.98 }}
   >
-    <Icon className="w-5 h-5 text-blue-600 dark:text-blue-400" />
-    <span className={`font-medium text-gray-800 dark:text-gray-100 ${poppins.className}`}>{label}</span>
-  </motion.div>
-)
-
-const FloatingGradient = ({ style, delay = 0, size = 'w-96 h-96' }) => (
-  <motion.div
-    initial={{ opacity: 0, scale: 0.8 }}
-    animate={{ 
-      opacity: [0.3, 0.5, 0.3],
-      scale: [1, 1.1, 1],
-      x: [0, 30, 0],
-      y: [0, -30, 0],
-    }}
-    transition={{ 
-      duration: 8,
-      repeat: Infinity,
-      delay,
-      ease: "easeInOut"
-    }}
-    className={`absolute ${size} rounded-full blur-3xl ${style} -z-10`}
-    aria-hidden
-  />
-)
-
-const GridLines = () => (
-  <div className="absolute inset-0 overflow-hidden -z-10" aria-hidden>
-    <div className="absolute inset-0" style={{
-      backgroundImage: `
-        linear-gradient(to right, rgba(148, 163, 184, 0.1) 1px, transparent 1px),
-        linear-gradient(to bottom, rgba(148, 163, 184, 0.1) 1px, transparent 1px)
-      `,
-      backgroundSize: '40px 40px',
-    }} />
-  </div>
+    <div className={`p-3 rounded-xl ${isActive ? 'bg-neutral-700/10 dark:bg-neutral-600/20' : 'bg-gray-100 dark:bg-gray-700'}`}>
+      <Icon className={`w-6 h-6 ${isActive ? 'text-blue-600 dark:text-blue-400' : 'text-gray-600 dark:text-gray-400'}`} />
+    </div>
+    <span className={`text-xs font-semibold uppercase tracking-wider ${isActive ? 'text-blue-700 dark:text-blue-300' : 'text-gray-600 dark:text-gray-400'} ${poppins.className}`}>
+      {label}
+    </span>
+  </motion.button>
 )
 
 const Hero = () => {
   const { theme } = useTheme()
   const isDark = theme === 'dark'
+  const [activeTab, setActiveTab] = useState(0)
+
+  const tabs = [
+    {
+      id: 0,
+      label: 'Lesson Plans',
+      icon: BookOpen,
+      content: {
+        title: 'Lesson Title: Ecosystems',
+        grade: 'Grade: 6',
+        objectives: [
+          'Identify biotic and abiotic factors',
+          'Describe food chains',
+          'Explain energy flow in ecosystems'
+        ],
+        activities: [
+          { name: 'Warm-up: Quick concept map', duration: '10 mins' },
+          { name: 'Group activity: Build a food chain', duration: '20 mins' },
+          { name: 'Assessment: Exit ticket', duration: '5 mins' }
+        ]
+      }
+    },
+    {
+      id: 1,
+      label: 'Study Notes',
+      icon: FileText,
+      content: {
+        title: 'Study Notes: Photosynthesis',
+        topic: 'Biology - Plant Processes',
+        keyPoints: [
+          'Process by which plants convert light energy to chemical energy',
+          'Occurs in chloroplasts containing chlorophyll',
+          'Produces glucose and oxygen as byproducts',
+          'Essential for life on Earth'
+        ],
+        summary: 'Photosynthesis is the foundation of most life on Earth, converting sunlight into usable energy.'
+      }
+    },
+    {
+      id: 2,
+      label: 'Activities',
+      icon: GraduationCap,
+      content: {
+        title: 'Interactive Activity: Water Cycle',
+        type: 'Hands-on Experiment',
+        materials: ['Clear plastic container', 'Water', 'Ice', 'Heat source'],
+        steps: [
+          'Fill container with warm water',
+          'Place ice on top',
+          'Observe condensation',
+          'Discuss the water cycle process'
+        ],
+        learningOutcome: 'Students understand evaporation, condensation, and precipitation'
+      }
+    },
+    {
+      id: 3,
+      label: 'Assessments',
+      icon: Brain,
+      content: {
+        title: 'Assessment: Cell Biology Quiz',
+        questions: [
+          'What is the function of the mitochondria?',
+          'Name three parts of a plant cell',
+          'Explain the difference between plant and animal cells'
+        ],
+        format: 'Multiple Choice & Short Answer',
+        duration: '15 minutes',
+        difficulty: 'Grade 7 Level'
+      }
+    }
+  ]
 
   return (
-    <section className={`relative overflow-hidden py-24 px-6 sm:px-8 lg:px-16 min-h-[90vh] flex items-center ${isDark ? 'bg-gray-950' : 'bg-white'} -z-10`}>
-      {/* Grid Lines Background */}
-      <GridLines />
-
-      {/* Floating Blurred Gradients */}
-      <FloatingGradient 
-        style="bg-blue-500/20 dark:bg-blue-500/10 top-20 left-10" 
-        delay={0}
-        size="w-[500px] h-[500px]"
-      />
-      <FloatingGradient 
-        style="bg-purple-500/20 dark:bg-purple-500/10 top-40 right-20" 
-        delay={2}
-        size="w-[400px] h-[400px]"
-      />
-      <FloatingGradient 
-        style="bg-pink-500/20 dark:bg-pink-500/10 bottom-20 left-1/3" 
-        delay={4}
-        size="w-[450px] h-[450px]"
-      />
-      <FloatingGradient 
-        style="bg-cyan-500/20 dark:bg-cyan-500/10 bottom-40 right-1/4" 
-        delay={1}
-        size="w-[350px] h-[350px]"
-      />
-
-      <div className="max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-2 gap-12 items-center relative z-10">
-        {/* Left Content */}
-        <motion.div 
-          className="space-y-8"
-          initial={{ opacity: 0, x: -50 }}
-          animate={{ opacity: 1, x: 0 }}
-          transition={{ duration: 0.8, ease: "easeOut" }}
+    <section className={`relative overflow-hidden py-20 px-6 sm:px-8 lg:px-16 ${isDark ? 'bg-neutral-950' : 'bg-white'}`}>
+      {/* Subtle background gradient */}
+      <div className="absolute inset-0 bg-gradient-to-br from-blue-50/50 via-transparent to-purple-50/50 dark:from-blue-950/20 dark:via-transparent dark:to-purple-950/20 -z-10" />
+      
+      <div className="max-w-7xl mx-auto">
+        {/* Main Content */}
+        {/* AI powered education platform badge with a blue transparent background */}
+        <motion.div
+          initial={{ opacity: 0, y: -20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.6, delay: 0.1 }}
+          className="flex justify-center items-center mb-8"
         >
-          {/* Badge */}
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.6, delay: 0.2 }}
-            className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-gradient-to-r from-blue-500/10 to-purple-500/10 border border-blue-500/20 dark:border-purple-500/20 backdrop-blur-sm"
-          >
-            <Sparkles className="w-4 h-4 text-blue-600 dark:text-blue-400" />
-            <span className={`text-sm font-medium text-blue-700 dark:text-blue-300 ${poppins.className}`}>
-              AI-Powered Education Platform
+          <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-neutral-700/10 dark:bg-neutral-600/20 border border-neutral-500/20 dark:border-neutral-400/20 backdrop-blur-sm">
+            <span className={`text-sm font-semibold text-neutral-700 dark:text-neutral-200 ${poppins.className}`}>
+              AI powered education platform
             </span>
-          </motion.div>
-
-          {/* Main Heading */}
-          <motion.h1 
-            className={`text-5xl sm:text-6xl lg:text-7xl font-bold leading-tight ${isDark ? 'text-white' : 'text-gray-900'} ${poppins.className}`}
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.8, delay: 0.3 }}
-          >
-            Generate lesson{' '}
-            <span className="bg-gradient-to-r from-blue-600 via-purple-600 to-pink-600 bg-clip-text text-transparent">
-              study notes
-            </span>{' '}
-            and lesson plans for educators
-          </motion.h1>
-
-          {/* Description */}
-          <motion.p 
-            className={`text-xl text-gray-600 dark:text-gray-300 max-w-xl leading-relaxed ${poppins.className}`}
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.8, delay: 0.4 }}
-          >
-            EducraftAI helps teachers produce structured lesson plans, study notes, and engaging classroom activities in seconds — tailored to your curriculum and grade level.
-          </motion.p>
-
-          {/* CTA Buttons */}
+          </div>
+        </motion.div>
+        <div className="grid grid-cols-1 lg:grid-cols-1 gap-16 items-center mb-16">
+          {/* Left Content */}
           <motion.div 
-            className="flex items-center gap-4 flex-wrap"
-            initial={{ opacity: 0, y: 20 }}
+            className="space-y-3"
+            initial={{ opacity: 0, y: 30 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.8, delay: 0.5 }}
+            transition={{ duration: 0.8, ease: "easeOut" }}
           >
-            <Link 
-              href="/signup" 
-              className={`group inline-flex items-center gap-2 px-8 py-4 bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700 text-white rounded-xl font-semibold shadow-lg shadow-blue-500/25 hover:shadow-xl hover:shadow-blue-500/40 transition-all duration-300 ${poppins.className}`}
+            {/* Main Heading - Split text style */}
+            <motion.h1 
+              className={`text-6xl sm:text-7xl lg:text-5xl text-center font-semibold ${isDark ? 'text-white' : 'text-gray-900'} ${poppins.className}`}
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.8, delay: 0.2 }}
             >
-              Get started for free
-              <ArrowRight className="w-5 h-5 group-hover:translate-x-1 transition-transform" />
-            </Link>
-            <Link 
-              href="/pricing" 
-              className={`px-6 py-4 text-gray-700 dark:text-gray-300 hover:text-blue-600 dark:hover:text-blue-400 font-medium transition-colors ${poppins.className}`}
-            >
-              See pricing
-            </Link>
-          </motion.div>
+              AI-Powered <span className="bg-gradient-to-r from-amber-900 via-amber-500 to-amber-400 bg-clip-text text-transparent">intelligent</span>
+              <br />
+              <span className="bg-gradient-to-r from-amber-900 via-amber-600 to-amber-300 bg-clip-text text-transparent">
+                modern
+              </span>
+              {' '} education platform
+            </motion.h1>
 
-          {/* Feature Tags */}
-          <motion.div 
-            className="flex flex-wrap gap-3"
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.8, delay: 0.6 }}
-          >
-            {[
-              { icon: Brain, text: 'AI-powered templates' },
-              { icon: Zap, text: 'Customizable outputs' },
-              { icon: Rocket, text: 'Curriculum-aligned' }
-            ].map((feature, idx) => (
-              <motion.div
-                key={idx}
-                initial={{ opacity: 0, scale: 0.8 }}
-                animate={{ opacity: 1, scale: 1 }}
-                transition={{ duration: 0.5, delay: 0.7 + idx * 0.1 }}
-                whileHover={{ scale: 1.05, y: -2 }}
-                className="inline-flex items-center gap-2 bg-white/60 dark:bg-gray-800/60 backdrop-blur-md border border-gray-200/50 dark:border-gray-700/50 px-4 py-2.5 rounded-lg shadow-sm hover:shadow-md transition-all"
+            {/* Description */}
+            <motion.p 
+              className={`text-xl sm:text-sm text-neutral-600 dark:text-neutral-300 text-center ${poppins.className}`}
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.8, delay: 0.4 }}
+            >
+              EducraftAI helps teachers produce structured lesson plans, study notes, and <br/>engaging classroom activities in seconds — tailored to your curriculum and grade level.
+            </motion.p>
+
+            {/* CTA Button */}
+            <motion.div
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.8, delay: 0.5 }}
+              className="flex justify-center"
+            >
+              <Link 
+                href="/signup" 
+                className={`group inline-flex items-center gap-3 px-7 py-3 text-white text-neutral-200 dark:text-neutral-900 rounded-full bg-neutral-700 dark:bg-neutral-50 font-bold text-lg shadow-xl shadow-neutral-500/25 hover:shadow-2xl hover:shadow-blue-500/40 transition-all duration-300 ${poppins.className}`}
               >
-                <feature.icon className="w-4 h-4 text-blue-600 dark:text-blue-400" />
-                <span className={`text-sm font-medium text-gray-700 dark:text-gray-300 ${poppins.className}`}>
-                  {feature.text}
-                </span>
-              </motion.div>
-            ))}
+                Get started now
+                <ArrowRight className="w-6 h-6 group-hover:translate-x-1 transition-transform" />
+              </Link>
+            </motion.div>
           </motion.div>
-        </motion.div>
 
-        {/* Right Content - Visual */}
-        <motion.div 
-          className="relative flex items-center justify-center"
-          initial={{ opacity: 0, x: 50 }}
-          animate={{ opacity: 1, x: 0 }}
-          transition={{ duration: 0.8, delay: 0.4, ease: "easeOut" }}
-        >
-          {/* Main Card */}
-          <motion.div
-            initial={{ opacity: 0, scale: 0.9, y: 20 }}
-            animate={{ opacity: 1, scale: 1, y: 0 }}
-            transition={{ duration: 0.8, delay: 0.6 }}
-            whileHover={{ scale: 1.02, y: -5 }}
-            className="relative w-full max-w-md aspect-video rounded-2xl shadow-2xl bg-gradient-to-br from-white/90 to-gray-50/90 dark:from-gray-800/90 dark:to-gray-900/90 backdrop-blur-xl border border-gray-200/50 dark:border-gray-700/50 p-8"
+          {/* Right Content - Tab Cards */}
+          <motion.div 
+            className="relative"
+            initial={{ opacity: 0, x: 50 }}
+            animate={{ opacity: 1, x: 0 }}
+            transition={{ duration: 0.8, delay: 0.3, ease: "easeOut" }}
           >
-            <div className="h-full w-full flex flex-col justify-center items-start space-y-4">
-              <div className="flex items-center gap-2">
-                <div className="flex gap-1">
-                  <div className="w-3 h-3 rounded-full bg-red-500"></div>
-                  <div className="w-3 h-3 rounded-full bg-yellow-500"></div>
-                  <div className="w-3 h-3 rounded-full bg-green-500"></div>
-                </div>
-                <h3 className={`text-lg font-semibold text-gray-900 dark:text-white ml-2 ${poppins.className}`}>
-                  Sample output
-                </h3>
-              </div>
-              <pre className={`mt-2 w-full bg-gray-900/5 dark:bg-white/5 p-5 rounded-lg text-sm text-gray-800 dark:text-gray-200 overflow-auto font-mono border border-gray-200/30 dark:border-gray-700/30 ${poppins.className}`}>
-                {`Lesson Title: Ecosystems
-                Grade: 6
-                Objectives:
-                - Identify biotic and abiotic factors
-                - Describe food chains
-
-                Activities:
-                1) Warm-up: Quick concept map (10 mins)
-                2) Group activity: Build a food chain (20 mins)
-                3) Assessment: Exit ticket (5 mins)`}
-              </pre>
+            {/* Feature Icons Row */}
+            <div className="w-full flex items-center justify-center gap-2 mb-8 place-items-center text-center">
+              {tabs.map((tab, idx) => (
+                <FeatureIcon
+                  key={tab.id}
+                  Icon={tab.icon}
+                  label={tab.label}
+                  isActive={activeTab === tab.id}
+                  onClick={() => setActiveTab(tab.id)}
+                  delay={0.6 + idx * 0.1}
+                />
+              ))}
             </div>
-          </motion.div>
 
-          {/* Floating Icons with Animation */}
-          <FloatingIcon 
-            Icon={BookOpen} 
-            label="Lesson Plans" 
-            style="-left-12 top-6 transform rotate-3" 
-            delay={0.8}
-          />
-          <FloatingIcon 
-            Icon={FileText} 
-            label="Study Notes" 
-            style="-right-12 bottom-6 transform -rotate-6" 
-            delay={1.0}
-          />
-          <FloatingIcon 
-            Icon={Zap} 
-            label="Fast Generation" 
-            style="left-8 bottom-20 transform rotate-6" 
-            delay={1.2}
-          />
-        </motion.div>
+            {/* Tab Content Card */}
+            <AnimatePresence mode="wait">
+              <motion.div
+                key={activeTab}
+                initial={{ opacity: 0, y: 20, scale: 0.95 }}
+                animate={{ opacity: 1, y: 0, scale: 1 }}
+                exit={{ opacity: 0, y: -20, scale: 0.95 }}
+                transition={{ duration: 0.3 }}
+                className="relative w-full rounded-3xl shadow-2xl bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 p-8 overflow-hidden"
+              >
+                {/* Card Header */}
+                <div className="flex items-center gap-3 mb-6">
+                  <div className="flex gap-1.5">
+                    <div className="w-3 h-3 rounded-full bg-red-500"></div>
+                    <div className="w-3 h-3 rounded-full bg-yellow-500"></div>
+                    <div className="w-3 h-3 rounded-full bg-green-500"></div>
+                  </div>
+                  <h3 className={`text-lg font-bold ${isDark ? 'text-white' : 'text-gray-900'} ${poppins.className}`}>
+                    {tabs[activeTab].content.title}
+                  </h3>
+                </div>
+
+                {/* Card Content */}
+                <div className={`space-y-4 text-gray-700 dark:text-gray-300 ${poppins.className}`}>
+                  {tabs[activeTab].id === 0 && (
+                    <>
+                      <p className="text-sm font-semibold text-gray-500 dark:text-gray-400">{tabs[activeTab].content.grade}</p>
+                      <div>
+                        <p className="text-sm font-semibold mb-2">Objectives:</p>
+                        <ul className="space-y-1 text-sm">
+                          {tabs[activeTab].content.objectives.map((obj, idx) => (
+                            <li key={idx} className="flex items-start gap-2">
+                              <span className="text-blue-600 dark:text-blue-400 mt-1">•</span>
+                              <span>{obj}</span>
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                      <div>
+                        <p className="text-sm font-semibold mb-2">Activities:</p>
+                        <ul className="space-y-2 text-sm">
+                          {tabs[activeTab].content.activities.map((activity, idx) => (
+                            <li key={idx} className="flex items-center justify-between">
+                              <span>{idx + 1}) {activity.name}</span>
+                              <span className="text-gray-500 dark:text-gray-400 text-xs">({activity.duration})</span>
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                    </>
+                  )}
+
+                  {tabs[activeTab].id === 1 && (
+                    <>
+                      <p className="text-sm font-semibold text-gray-500 dark:text-gray-400">{tabs[activeTab].content.topic}</p>
+                      <div>
+                        <p className="text-sm font-semibold mb-2">Key Points:</p>
+                        <ul className="space-y-2 text-sm">
+                          {tabs[activeTab].content.keyPoints.map((point, idx) => (
+                            <li key={idx} className="flex items-start gap-2">
+                              <span className="text-purple-600 dark:text-purple-400 mt-1">•</span>
+                              <span>{point}</span>
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                      <p className="text-sm italic mt-4">{tabs[activeTab].content.summary}</p>
+                    </>
+                  )}
+
+                  {tabs[activeTab].id === 2 && (
+                    <>
+                      <p className="text-sm font-semibold text-gray-500 dark:text-gray-400">{tabs[activeTab].content.type}</p>
+                      <div>
+                        <p className="text-sm font-semibold mb-2">Materials:</p>
+                        <p className="text-sm">{tabs[activeTab].content.materials.join(', ')}</p>
+                      </div>
+                      <div>
+                        <p className="text-sm font-semibold mb-2">Steps:</p>
+                        <ol className="space-y-1 text-sm list-decimal list-inside">
+                          {tabs[activeTab].content.steps.map((step, idx) => (
+                            <li key={idx}>{step}</li>
+                          ))}
+                        </ol>
+                      </div>
+                      <p className="text-sm mt-4">
+                        <span className="font-semibold">Learning Outcome: </span>
+                        {tabs[activeTab].content.learningOutcome}
+                      </p>
+                    </>
+                  )}
+
+                  {tabs[activeTab].id === 3 && (
+                    <>
+                      <p className="text-sm font-semibold text-gray-500 dark:text-gray-400">
+                        {tabs[activeTab].content.format} • {tabs[activeTab].content.duration} • {tabs[activeTab].content.difficulty}
+                      </p>
+                      <div>
+                        <p className="text-sm font-semibold mb-2">Sample Questions:</p>
+                        <ul className="space-y-2 text-sm">
+                          {tabs[activeTab].content.questions.map((question, idx) => (
+                            <li key={idx} className="flex items-start gap-2">
+                              <span className="text-pink-600 dark:text-pink-400 mt-1">{idx + 1}.</span>
+                              <span>{question}</span>
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                    </>
+                  )}
+                </div>
+              </motion.div>
+            </AnimatePresence>
+          </motion.div>
+        </div>
       </div>
     </section>
   )

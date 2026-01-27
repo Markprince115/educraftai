@@ -47,7 +47,10 @@ export function withAuth(handler, options = {}) {
       // Call the actual route handler
       return await handler(request, context);
     } catch (error) {
-      console.error("Auth error:", error);
+      // Don't log sensitive data - only log error type and message in development
+      if (process.env.NODE_ENV === "development") {
+        console.error("Auth error:", error.message);
+      }
       return NextResponse.json(
         {
           error: "Internal server error",
@@ -69,7 +72,10 @@ export function withoutAuth(handler) {
     try {
       return await handler(request, context);
     } catch (error) {
-      console.error("Route error:", error);
+      // Don't log sensitive data - only log error type and message in development
+      if (process.env.NODE_ENV === "development") {
+        console.error("Route error:", error.message);
+      }
       return NextResponse.json(
         {
           error: "Internal server error",

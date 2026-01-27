@@ -19,9 +19,9 @@ const Header = () => {
     const logout = useAuthStore((s) => s.logout);
     
     return (
-        <header className="flex items-center justify-between p-4 bg-white dark:bg-gray-800 shadow-md z-20">
+        <header className="flex items-center justify-between p-4 bg-white dark:bg-neutral-950 shadow-md z-20">
             <Link href="/" className="flex items-center text-2xl font-bold text-gray-800 dark:text-white">
-                <Notebook className="mr-2 text-blue-500" />
+                <Notebook className="mr-2 text-neutral-500" />
                 EducraftAI
             </Link>
             <div className="flex items-center space-x-4">
@@ -71,7 +71,7 @@ const Header = () => {
                 ) : (
                     <Link
                         href="/login"
-                        className="px-4 py-2 bg-blue-500 text-white rounded hover:bg-blue-600"
+                        className="px-4 py-2 bg-transparent border border-neutral-500 rounded-full text-neutral-600 dark:text-white hover:bg-neutral-500"
                     >
                         Login / Sign Up
                     </Link>

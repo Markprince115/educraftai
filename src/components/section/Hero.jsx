@@ -40,6 +40,13 @@ const Hero = () => {
   const isDark = theme === 'dark'
   const [activeTab, setActiveTab] = useState(0)
 
+  const floatingIcons = [
+    { id: 'f1', Icon: BookOpen, label: 'Lesson Plans', style: { right: '10%', top: '8%' } },
+    { id: 'f2', Icon: FileText, label: 'Study Notes', style: { left: '8%', top: '18%' } },
+    { id: 'f3', Icon: GraduationCap, label: 'Activities', style: { right: '6%', bottom: '16%' } },
+    { id: 'f4', Icon: Brain, label: 'Assessments', style: { left: '14%', bottom: '8%' } },
+  ]
+
   const tabs = [
     {
       id: 0,
@@ -115,6 +122,22 @@ const Hero = () => {
     <section className={`relative overflow-hidden py-20 px-6 sm:px-8 lg:px-16 ${isDark ? 'bg-neutral-950' : 'bg-white'}`}>
       {/* Subtle background gradient */}
       <div className="absolute inset-0 bg-gradient-to-br from-blue-50/50 via-transparent to-purple-50/50 dark:from-blue-950/20 dark:via-transparent dark:to-purple-950/20 -z-10" />
+      {/* Floating explanatory icons (decorative) */}
+      <div aria-hidden className="pointer-events-none">
+        {floatingIcons.map((f, idx) => (
+          <motion.div
+            key={f.id}
+            initial={{ opacity: 0, y: 6 }}
+            animate={{ opacity: 1, y: [0, -8, 0] }}
+            transition={{ duration: 4, delay: idx * 0.35, repeat: Infinity, repeatType: 'loop' }}
+            style={{ position: 'absolute', zIndex: 0, ...f.style }}
+            className={`flex items-center gap-3 bg-white/90 dark:bg-gray-900/70 border border-gray-200 dark:border-gray-800 rounded-full px-3 py-2 shadow-xl backdrop-blur-sm`}
+          >
+            <f.Icon className="w-5 h-5 text-blue-600 dark:text-blue-300" />
+            <span className={`text-sm font-medium text-gray-800 dark:text-gray-200 ${poppins.className}`}>{f.label}</span>
+          </motion.div>
+        ))}
+      </div>
       
       <div className="max-w-7xl mx-auto">
         {/* Main Content */}

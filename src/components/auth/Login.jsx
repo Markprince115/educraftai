@@ -132,7 +132,7 @@ const Login = () => {
                 className={`text-sm ${isDark ? 'text-blue-400 hover:text-blue-300' : 'text-blue-600 hover:text-blue-700'} ${poppins.className}`}
               >
                 Forgot password?
-              </Link>
+              </Link>s
             </div>
 
             {/* Submit Button */}

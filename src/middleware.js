@@ -13,8 +13,7 @@ export function middleware(request) {
     "/api/auth/logout",
     "/api/auth/forgot-password",
     "/login",
-    "/signup",
-    "/",
+    "/signup"
   ];
 
   // Check if the route is public. Treat root `/` as exact match,

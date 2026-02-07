@@ -1,49 +1,42 @@
-import { PrismaClient } from '@/generated/prisma';
+import { PrismaClient } from '../generated/prisma/client';
 import { withAccelerate } from '@prisma/extension-accelerate';
 
-const globalForPrisma = global;
+// In Prisma 7, the client is ESM and generated to a custom output path.
+// We still reuse a single instance during development to avoid exhausting DB connections.
 
-// Create Prisma Client with Accelerate extension
-const prismaClient = new PrismaClient({
-  log: process.env.NODE_ENV === 'development' 
-    ? ['query', 'error', 'warn'] 
-    : ['error'],
-}).$extends(withAccelerate());
+const globalForPrisma = globalThis;
 
-// Database connection check
-async function connectDatabase() {
-  try {
-    await prismaClient.$connect();
-    if (process.env.NODE_ENV === 'development') {
-      console.log('✅ Database connected successfully');
-    }
-  } catch (error) {
-    console.error('❌ Database connection failed:', error.message);
-    // Don't expose sensitive connection details
-    throw new Error('Database connection failed');
-  }
-}
+const prismaClient =
+  globalForPrisma.prisma ??
+  new PrismaClient({
+    // Only log non-sensitive errors and warnings.
+    // We deliberately do NOT log queries to avoid leaking any data.
+    log: ['error', 'warn'],
+  }).$extends(withAccelerate());
 
-// Connect on module load (only in Node.js runtime, not edge)
+// Optional: connect eagerly in Node.js runtime (not on edge)
 if (typeof window === 'undefined') {
-  connectDatabase().catch((error) => {
-    if (process.env.NODE_ENV === 'development') {
-      console.error('Failed to connect to database:', error.message);
-    }
-  });
+  prismaClient
+    .$connect()
+    .then(() => {
+      if (process.env.NODE_ENV === 'development') {
+        console.log('✅ Prisma (v7) connected successfully');
+      }
+    })
+    .catch((error) => {
+      console.error('❌ Prisma connection failed:', error.message);
+    });
 }
 
-// Graceful shutdown
-if (typeof process !== 'undefined') {
+// Graceful shutdown in Node.js
+if (typeof process !== 'undefined' && process.on) {
   process.on('beforeExit', async () => {
     await prismaClient.$disconnect();
   });
 }
 
-const prisma = globalForPrisma.prisma || prismaClient;
-
 if (process.env.NODE_ENV !== 'production') {
-  globalForPrisma.prisma = prisma;
+  globalForPrisma.prisma = prismaClient;
 }
 
-export default prisma;
+export default prismaClient;

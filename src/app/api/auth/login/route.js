@@ -26,14 +26,7 @@ async function handlePOST(request) {
 
     // Find user by username (case-insensitive)
     const user = await prisma.user.findUnique({
-      where: { username: username.toLowerCase() },
-      select: {
-        id: true,
-        username: true,
-        email: true,
-        password: true,
-        role: true,
-      },
+      where: { username: username },
     });
     
     if (!user) {
@@ -69,8 +62,8 @@ async function handlePOST(request) {
       },
     });
     
-    // Return user and token (exclude password)
-    return NextResponse.json(
+    // Return user and token (exclude password) and set httpOnly auth cookie
+    const response = NextResponse.json(
       {
         user: { 
           id: user.id, 
@@ -82,6 +75,17 @@ async function handlePOST(request) {
       },
       { status: 200 }
     );
+
+    // Secure auth cookie for dashboard & API protection
+    response.cookies.set("auth-token", token, {
+      httpOnly: true,
+      secure: process.env.NODE_ENV === "production",
+      sameSite: "lax",
+      path: "/",
+      maxAge: 7 * 24 * 60 * 60, // 7 days
+    });
+
+    return response;
   } catch (error) {
     // Don't log sensitive data
     return NextResponse.json(

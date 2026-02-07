@@ -1,5 +1,5 @@
 'use client'
-import React, { useState } from 'react'
+import React, { useState, useEffect } from 'react'
 import Link from 'next/link'
 import { BookOpen, FileText, Brain, ArrowRight, GraduationCap } from 'lucide-react'
 import { useTheme } from 'next-themes'
@@ -37,8 +37,15 @@ const FeatureIcon = ({ Icon, label, isActive, onClick, delay = 0 }) => (
 
 const Hero = () => {
   const { theme } = useTheme()
-  const isDark = theme === 'dark'
+  const [mounted, setMounted] = useState(false)
   const [activeTab, setActiveTab] = useState(0)
+
+  // Avoid hydration mismatches by only reading theme on the client
+  useEffect(() => {
+    setMounted(true)
+  }, [])
+
+  const isDark = mounted && theme === 'dark'
 
   const floatingIcons = [
     { id: 'f1', Icon: BookOpen, label: 'Lesson Plans', style: { right: '10%', top: '8%' } },
@@ -117,6 +124,22 @@ const Hero = () => {
       }
     }
   ]
+
+  // During SSR and the very first client render, don't depend on theme.
+  // This keeps the server and client markup identical and prevents hydration warnings.
+  if (!mounted) {
+    return (
+      <section className="relative overflow-hidden py-20 px-6 sm:px-8 lg:px-16 bg-white">
+        <div className="max-w-7xl mx-auto">
+          <div className="py-16 text-center">
+            <h1 className={`text-4xl sm:text-5xl font-semibold text-gray-900 ${poppins.className}`}>
+              Loading experience…
+            </h1>
+          </div>
+        </div>
+      </section>
+    )
+  }
 
   return (
     <section className={`relative overflow-hidden py-20 px-6 sm:px-8 lg:px-16 ${isDark ? 'bg-neutral-950' : 'bg-white'}`}>

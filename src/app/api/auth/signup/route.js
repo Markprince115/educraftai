@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { hashPassword, generateToken, validatePasswordStrength } from "@/lib/auth";
-import { withoutAuth } from "@/lib/api-security";
+import { withoutAuth } from "@/lib/api";
 import { z } from "zod";
 import prisma from "@/lib/prisma";
 

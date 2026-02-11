@@ -6,9 +6,7 @@ import { motion, AnimatePresence } from 'framer-motion'
 import { Poppins } from 'next/font/google'
 import { BookOpen, FileText, Loader2, LogOut, Moon, Sun, Sparkles } from 'lucide-react'
 import useAuthStore from 'store/AuthStore'
-import axios from 'axios'
 import { toast } from 'sonner'
-import Link from 'next/link'
 
 const poppins = Poppins({
   weight: ['400', '500', '600', '700'],
@@ -24,18 +22,22 @@ const Dashboard = () => {
   const token = useAuthStore(state => state.token)
   const logout = useAuthStore(state => state.logout)
   const [activeTab, setActiveTab] = useState('study-notes')
-  const [isGenerating, setIsGenerating] = useState(false)
   const [mounted, setMounted] = useState(false)
 
-  // Form state
-  const [formData, setFormData] = useState({
-    topic: '',
-    studentClass: '',
-    classLevel: '',
-  })
+  // Study Notes state
+  const [topic, setTopic] = useState("");
+  const [studentClass, setStudentClass] = useState("");
+  const [studyClassLevel, setStudyClassLevel] = useState("");
+  const [studyNotesResult, setStudyNotesResult] = useState("");
+  const [isGeneratingNotes, setIsGeneratingNotes] = useState(false);
 
-  // Generated content state
-  const [generatedContent, setGeneratedContent] = useState(null)
+  // Lesson Plan state
+  const [lessonTopic, setLessonTopic] = useState("");
+  const [gradeLevel, setGradeLevel] = useState("");
+  const [duration, setDuration] = useState("");
+  const [objectives, setObjectives] = useState("");
+  const [lessonPlanResult, setLessonPlanResult] = useState("");
+  const [isGeneratingPlan, setIsGeneratingPlan] = useState(false);
 
   useEffect(() => {
     setMounted(true)
@@ -45,52 +47,142 @@ const Dashboard = () => {
     }
   }, [user, token, router])
 
-  const handleInputChange = (e) => {
-    const { name, value } = e.target
-    setFormData(prev => ({
-      ...prev,
-      [name]: value
-    }))
-  }
-
-  const handleGenerate = async () => {
-    if (!formData.topic || !formData.studentClass || !formData.classLevel) {
-      toast.error('Please fill in all fields')
-      return
-    }
-
-    setIsGenerating(true)
-    try {
-      // TODO: Replace with actual API endpoint
-      const endpoint = activeTab === 'study-notes' 
-        ? '/api/generate/study-notes' 
-        : '/api/generate/lesson-plan'
-      
-      const response = await axios.post(
-        endpoint,
-        formData,
-        {
-          headers: {
-            Authorization: `Bearer ${token}`
-          }
-        }
-      )
-
-      setGeneratedContent(response.data.content)
-      toast.success(`${activeTab === 'study-notes' ? 'Study notes' : 'Lesson plan'} generated successfully!`)
-    } catch (error) {
-      toast.error(error?.response?.data?.error || 'Failed to generate content')
-      console.error('Generation error:', error)
-    } finally {
-      setIsGenerating(false)
-    }
-  }
+  // no shared formData; inputs bind directly to per-tab state
 
   const handleLogout = () => {
     logout()
     router.push('/login')
     toast.success('Logged out successfully')
   }
+
+  const generateStudyNotes = async () => {
+    if (!topic || !studentClass) {
+      toast.error('Please fill in all required fields')
+      return
+    }
+    setIsGeneratingNotes(true)
+    setStudyNotesResult('')
+
+    try {
+      const response = await fetch('/api/generate/study-notes', {
+        method: 'POST',
+        credentials: 'include',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({
+          topic,
+          studentClass,
+          classLevel: studyClassLevel,
+        }),
+      })
+
+      const data = await response.json().catch(() => ({}))
+      if (!response.ok) {
+        throw new Error(data?.error || `Request failed (${response.status})`)
+      }
+
+      setStudyNotesResult(data.content || '')
+      toast.success('Study notes generated successfully')
+    } catch (error) {
+      toast.error(error.message || 'Failed to generate study notes')
+      console.error('Study notes generation error:', error)
+    } finally {
+      setIsGeneratingNotes(false)
+    }
+  }
+
+  // generate lesson plan function (similar structure to generateStudyNotes)
+   const generateLessonPlan = async () => {
+    if (!lessonTopic || !gradeLevel || !duration) {
+      toast({
+        title: "Missing information",
+        description: "Please fill in topic, grade level, and duration.",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    setIsGeneratingPlan(true);
+    setLessonPlanResult("");
+
+    try {
+      const response = await fetch(
+        `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/generate-content`,
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY}`,
+          },
+          body: JSON.stringify({
+            type: "lesson-plan",
+            topic: lessonTopic,
+            gradeLevel,
+            duration,
+            objectives,
+          }),
+        }
+      );
+
+      if (!response.ok) {
+        if (response.status === 429) {
+          throw new Error("Rate limit exceeded. Please try again in a moment.");
+        }
+        throw new Error("Failed to generate lesson plan");
+      }
+
+      const reader = response.body?.getReader();
+      if (!reader) throw new Error("No response body");
+
+      const decoder = new TextDecoder();
+      let buffer = "";
+
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+
+        buffer += decoder.decode(value, { stream: true });
+        
+        let newlineIndex;
+        while ((newlineIndex = buffer.indexOf("\n")) !== -1) {
+          let line = buffer.slice(0, newlineIndex);
+          buffer = buffer.slice(newlineIndex + 1);
+
+          if (line.endsWith("\r")) line = line.slice(0, -1);
+          if (line.startsWith(":") || line.trim() === "") continue;
+          if (!line.startsWith("data: ")) continue;
+
+          const jsonStr = line.slice(6).trim();
+          if (jsonStr === "[DONE]") break;
+
+          try {
+            const parsed = JSON.parse(jsonStr);
+            const content = parsed.choices?.[0]?.delta?.content;
+            if (content) {
+              setLessonPlanResult((prev) => prev + content);
+            }
+          } catch {
+            buffer = line + "\n" + buffer;
+            break;
+          }
+        }
+      }
+
+      toast.success('Lesson plan generated successfully')
+    } catch (error) {
+      toast({
+        title: "Generation failed",
+        description: error instanceof Error ? error.message : "Please try again.",
+        variant: "destructive",
+      });
+    } finally {
+      setIsGeneratingPlan(false);
+    }
+  };
+
+  
 
   if (!mounted) {
     return null
@@ -182,79 +274,150 @@ const Dashboard = () => {
             </h2>
 
             <div className="space-y-4">
-              {/* Topic Field */}
-              <div>
-                <label className={`block text-sm font-semibold mb-2 ${isDark ? 'text-neutral-200' : 'text-gray-700'} ${poppins.className}`}>
-                  Topic
-                </label>
-                <input
-                  type="text"
-                  name="topic"
-                  value={formData.topic}
-                  onChange={handleInputChange}
-                  placeholder="e.g., Photosynthesis, World War II, Algebra"
-                  className={`w-full px-4 py-3 rounded-lg border transition-colors ${poppins.className} ${
-                    isDark
-                      ? 'bg-neutral-800 border-neutral-700 text-white placeholder-neutral-500 focus:border-blue-500'
-                      : 'bg-white border-gray-300 text-gray-900 placeholder-gray-400 focus:border-blue-500'
-                  } focus:outline-none focus:ring-2 focus:ring-blue-500/20`}
-                />
-              </div>
+              {activeTab === 'study-notes' ? (
+                <>
+                  {/* Topic Field */}
+                  <div>
+                    <label className={`block text-sm font-semibold mb-2 ${isDark ? 'text-neutral-200' : 'text-gray-700'} ${poppins.className}`}>
+                      Topic
+                    </label>
+                    <input
+                      type="text"
+                      value={topic}
+                      onChange={(e) => setTopic(e.target.value)}
+                      placeholder="e.g., Photosynthesis, World War II, Algebra"
+                      className={`w-full px-4 py-3 rounded-lg border transition-colors ${poppins.className} ${
+                        isDark
+                          ? 'bg-neutral-800 border-neutral-700 text-white placeholder-neutral-500 focus:border-blue-500'
+                          : 'bg-white border-gray-300 text-gray-900 placeholder-gray-400 focus:border-blue-500'
+                      } focus:outline-none focus:ring-2 focus:ring-blue-500/20`}
+                    />
+                  </div>
 
-              {/* Student Class Field */}
-              <div>
-                <label className={`block text-sm font-semibold mb-2 ${isDark ? 'text-neutral-200' : 'text-gray-700'} ${poppins.className}`}>
-                  Student Class
-                </label>
-                <input
-                  type="text"
-                  name="studentClass"
-                  value={formData.studentClass}
-                  onChange={handleInputChange}
-                  placeholder="e.g., Grade 6, Class 10, Year 3"
-                  className={`w-full px-4 py-3 rounded-lg border transition-colors ${poppins.className} ${
-                    isDark
-                      ? 'bg-neutral-800 border-neutral-700 text-white placeholder-neutral-500 focus:border-blue-500'
-                      : 'bg-white border-gray-300 text-gray-900 placeholder-gray-400 focus:border-blue-500'
-                  } focus:outline-none focus:ring-2 focus:ring-blue-500/20`}
-                />
-              </div>
+                  {/* Student Class Field */}
+                  <div>
+                    <label className={`block text-sm font-semibold mb-2 ${isDark ? 'text-neutral-200' : 'text-gray-700'} ${poppins.className}`}>
+                      Student Class
+                    </label>
+                    <input
+                      type="text"
+                      value={studentClass}
+                      onChange={(e) => setStudentClass(e.target.value)}
+                      placeholder="e.g., Grade 6, Class 10, Year 3"
+                      className={`w-full px-4 py-3 rounded-lg border transition-colors ${poppins.className} ${
+                        isDark
+                          ? 'bg-neutral-800 border-neutral-700 text-white placeholder-neutral-500 focus:border-blue-500'
+                          : 'bg-white border-gray-300 text-gray-900 placeholder-gray-400 focus:border-blue-500'
+                      } focus:outline-none focus:ring-2 focus:ring-blue-500/20`}
+                    />
+                  </div>
 
-              {/* Class Level Field */}
-              <div>
-                <label className={`block text-sm font-semibold mb-2 ${isDark ? 'text-neutral-200' : 'text-gray-700'} ${poppins.className}`}>
-                  Class Level
-                </label>
-                <select
-                  name="classLevel"
-                  value={formData.classLevel}
-                  onChange={handleInputChange}
-                  className={`w-full px-4 py-3 rounded-lg border transition-colors ${poppins.className} ${
-                    isDark
-                      ? 'bg-neutral-800 border-neutral-700 text-white focus:border-blue-500'
-                      : 'bg-white border-gray-300 text-gray-900 focus:border-blue-500'
-                  } focus:outline-none focus:ring-2 focus:ring-blue-500/20`}
-                >
-                  <option value="">Select level</option>
-                  <option value="beginner">Beginner</option>
-                  <option value="intermediate">Intermediate</option>
-                  <option value="advanced">Advanced</option>
-                </select>
-              </div>
+                  {/* Class Level Field */}
+                  <div>
+                    <label className={`block text-sm font-semibold mb-2 ${isDark ? 'text-neutral-200' : 'text-gray-700'} ${poppins.className}`}>
+                      Class Level
+                    </label>
+                    <select
+                      value={studyClassLevel}
+                      onChange={(e) => setStudyClassLevel(e.target.value)}
+                      className={`w-full px-4 py-3 rounded-lg border transition-colors ${poppins.className} ${
+                        isDark
+                          ? 'bg-neutral-800 border-neutral-700 text-white focus:border-blue-500'
+                          : 'bg-white border-gray-300 text-gray-900 focus:border-blue-500'
+                      } focus:outline-none focus:ring-2 focus:ring-blue-500/20`}
+                    >
+                      <option value="">Select level</option>
+                      <option value="beginner">Beginner</option>
+                      <option value="intermediate">Intermediate</option>
+                      <option value="advanced">Advanced</option>
+                    </select>
+                  </div>
+                </>
+              ) : (
+                <>
+                  {/* Lesson Plan Fields */}
+                  <div>
+                    <label className={`block text-sm font-semibold mb-2 ${isDark ? 'text-neutral-200' : 'text-gray-700'} ${poppins.className}`}>
+                      Topic
+                    </label>
+                    <input
+                      type="text"
+                      value={lessonTopic}
+                      onChange={(e) => setLessonTopic(e.target.value)}
+                      placeholder="e.g., Photosynthesis, World War II, Algebra"
+                      className={`w-full px-4 py-3 rounded-lg border transition-colors ${poppins.className} ${
+                        isDark
+                          ? 'bg-neutral-800 border-neutral-700 text-white placeholder-neutral-500 focus:border-blue-500'
+                          : 'bg-white border-gray-300 text-gray-900 placeholder-gray-400 focus:border-blue-500'
+                      } focus:outline-none focus:ring-2 focus:ring-blue-500/20`}
+                    />
+                  </div>
+
+                  <div>
+                    <label className={`block text-sm font-semibold mb-2 ${isDark ? 'text-neutral-200' : 'text-gray-700'} ${poppins.className}`}>
+                      Grade Level
+                    </label>
+                    <input
+                      type="text"
+                      value={gradeLevel}
+                      onChange={(e) => setGradeLevel(e.target.value)}
+                      placeholder="e.g., Grade 6, Class 10"
+                      className={`w-full px-4 py-3 rounded-lg border transition-colors ${poppins.className} ${
+                        isDark
+                          ? 'bg-neutral-800 border-neutral-700 text-white placeholder-neutral-500 focus:border-blue-500'
+                          : 'bg-white border-gray-300 text-gray-900 placeholder-gray-400 focus:border-blue-500'
+                      } focus:outline-none focus:ring-2 focus:ring-blue-500/20`}
+                    />
+                  </div>
+
+                  <div>
+                    <label className={`block text-sm font-semibold mb-2 ${isDark ? 'text-neutral-200' : 'text-gray-700'} ${poppins.className}`}>
+                      Duration (minutes)
+                    </label>
+                    <input
+                      type="number"
+                      value={duration}
+                      onChange={(e) => setDuration(e.target.value)}
+                      placeholder="e.g., 45"
+                      className={`w-full px-4 py-3 rounded-lg border transition-colors ${poppins.className} ${
+                        isDark
+                          ? 'bg-neutral-800 border-neutral-700 text-white placeholder-neutral-500 focus:border-blue-500'
+                          : 'bg-white border-gray-300 text-gray-900 placeholder-gray-400 focus:border-blue-500'
+                      } focus:outline-none focus:ring-2 focus:ring-blue-500/20`}
+                    />
+                  </div>
+
+                  <div>
+                    <label className={`block text-sm font-semibold mb-2 ${isDark ? 'text-neutral-200' : 'text-gray-700'} ${poppins.className}`}>
+                      Objectives (optional)
+                    </label>
+                    <textarea
+                      value={objectives}
+                      onChange={(e) => setObjectives(e.target.value)}
+                      placeholder="List learning objectives, separated by semicolons"
+                      className={`w-full px-4 py-3 rounded-lg border transition-colors ${poppins.className} ${
+                        isDark
+                          ? 'bg-neutral-800 border-neutral-700 text-white placeholder-neutral-500 focus:border-blue-500'
+                          : 'bg-white border-gray-300 text-gray-900 placeholder-gray-400 focus:border-blue-500'
+                      } focus:outline-none focus:ring-2 focus:ring-blue-500/20`}
+                    />
+                  </div>
+                </>
+              )}
 
               {/* Generate Button */}
               <button
-                onClick={handleGenerate}
-                disabled={isGenerating}
+                onClick={activeTab === 'study-notes' ? generateStudyNotes : generateLessonPlan}
+                disabled={activeTab === 'study-notes' ? isGeneratingNotes : isGeneratingPlan}
                 className={`w-full py-4 rounded-lg font-semibold transition-all duration-300 flex items-center justify-center gap-2 ${poppins.className} ${
-                  isGenerating
+                  (activeTab === 'study-notes' ? isGeneratingNotes : isGeneratingPlan)
                     ? 'bg-gray-400 cursor-not-allowed'
                     : isDark
                       ? 'bg-blue-600 hover:bg-blue-700 text-white shadow-lg shadow-blue-600/50 hover:shadow-xl'
                       : 'bg-blue-600 hover:bg-blue-700 text-white shadow-lg shadow-blue-600/30 hover:shadow-xl'
                 }`}
               >
-                {isGenerating ? (
+                {(activeTab === 'study-notes' ? isGeneratingNotes : isGeneratingPlan) ? (
                   <>
                     <Loader2 className="w-5 h-5 animate-spin" />
                     Generating...
@@ -280,7 +443,7 @@ const Dashboard = () => {
             </h2>
 
             <AnimatePresence mode="wait">
-              {generatedContent ? (
+              {(activeTab === 'study-notes' ? studyNotesResult : lessonPlanResult) ? (
                 <motion.div
                   initial={{ opacity: 0, y: 20 }}
                   animate={{ opacity: 1, y: 0 }}
@@ -288,7 +451,7 @@ const Dashboard = () => {
                   className={`rounded-lg p-4 max-h-[600px] overflow-y-auto ${isDark ? 'bg-neutral-800' : 'bg-gray-50'}`}
                 >
                   <pre className={`whitespace-pre-wrap text-sm ${isDark ? 'text-neutral-200' : 'text-gray-800'} ${poppins.className}`}>
-                    {generatedContent}
+                        {activeTab === 'study-notes' ? studyNotesResult : lessonPlanResult}
                   </pre>
                 </motion.div>
               ) : (

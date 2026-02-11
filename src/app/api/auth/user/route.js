@@ -1,6 +1,6 @@
 import prisma from "@/lib/prisma";
 import { NextResponse } from "next/server";
-import { withAuth, getAuthUser } from "@/lib/api-security";
+import { withAuth, getAuthUser } from "@/lib/api";
 
 // GET: Fetch authenticated user profile
 async function handleGET(request, context) {

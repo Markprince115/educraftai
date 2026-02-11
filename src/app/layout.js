@@ -20,10 +20,9 @@ export const metadata = {
 export default function RootLayout({ children }) {
   // Render a matching server-side default theme class to avoid hydration
   // mismatch when the client theme provider applies a class to <html>.
-  const defaultThemeClass = "light"
 
   return (
-    <html lang="en" nighteye="disabled" className={defaultThemeClass} style={{ colorScheme: defaultThemeClass }}>
+    <html lang="en">
       <body
         className={`${poppins.variable} font-poppins antialiased`}
       >

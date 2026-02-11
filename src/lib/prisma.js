@@ -1,42 +1,16 @@
 import { PrismaClient } from '../generated/prisma/client';
-import { withAccelerate } from '@prisma/extension-accelerate';
+import { PrismaPg } from '@prisma/adapter-pg';
 
-// In Prisma 7, the client is ESM and generated to a custom output path.
-// We still reuse a single instance during development to avoid exhausting DB connections.
+const globalForPrisma = global;
 
-const globalForPrisma = globalThis;
+const adapter = new PrismaPg({
+  connectionString: process.env.DATABASE_URL,
+})
 
-const prismaClient =
-  globalForPrisma.prisma ??
-  new PrismaClient({
-    // Only log non-sensitive errors and warnings.
-    // We deliberately do NOT log queries to avoid leaking any data.
-    log: ['error', 'warn'],
-  }).$extends(withAccelerate());
+export const prisma = globalForPrisma.prisma || new PrismaClient({
+    adapter: PrismaPg(),
+});
 
-// Optional: connect eagerly in Node.js runtime (not on edge)
-if (typeof window === 'undefined') {
-  prismaClient
-    .$connect()
-    .then(() => {
-      if (process.env.NODE_ENV === 'development') {
-        console.log('✅ Prisma (v7) connected successfully');
-      }
-    })
-    .catch((error) => {
-      console.error('❌ Prisma connection failed:', error.message);
-    });
-}
+if (process.env.NODE_ENV !== 'production') globalForPrisma.prisma = prisma;
 
-// Graceful shutdown in Node.js
-if (typeof process !== 'undefined' && process.on) {
-  process.on('beforeExit', async () => {
-    await prismaClient.$disconnect();
-  });
-}
-
-if (process.env.NODE_ENV !== 'production') {
-  globalForPrisma.prisma = prismaClient;
-}
-
-export default prismaClient;
+export default prisma;

@@ -49,6 +49,12 @@ const Login = () => {
     try {
       const response = await axios.post('/api/auth/login', data)
       setAuth(response.data.user, response.data.token)
+      // ensure axios sends the token for subsequent requests (client instance)
+      axios.defaults.headers.common['Authorization'] = `Bearer ${response.data.token}`
+      // set cookie so server-side middleware can read the token
+      if (typeof document !== 'undefined') {
+        document.cookie = `auth-token=${response.data.token}; path=/; max-age=${7 * 24 * 60 * 60}; samesite=Lax`
+      }
       toast.success('Logged in successfully')
       router.push('/dashboard')
     } catch (error) {
@@ -62,7 +68,7 @@ const Login = () => {
     <div className={`min-h-screen flex items-center justify-center p-4 ${isDark ? 'bg-neutral-950' : 'bg-gradient-to-br from-gray-50 to-gray-100'}`}>
       <div className={`w-full max-w-md ${isDark ? 'bg-neutral-900' : 'bg-white'} rounded-2xl shadow-xl p-8 border ${isDark ? 'border-neutral-800' : 'border-gray-200'}`}>
         <Form {...form}>
-          <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
+          <form className="space-y-6">
             {/* Header */}
             <div className='space-y-2 text-center'>
               <h2 className={`text-3xl font-bold ${isDark ? 'text-white' : 'text-gray-900'} ${poppins.className}`}>
@@ -132,7 +138,7 @@ const Login = () => {
                 className={`text-sm ${isDark ? 'text-blue-400 hover:text-blue-300' : 'text-blue-600 hover:text-blue-700'} ${poppins.className}`}
               >
                 Forgot password?
-              </Link>s
+              </Link>
             </div>
 
             {/* Submit Button */}
@@ -140,6 +146,7 @@ const Login = () => {
               type="submit" 
               className={`w-full ${isDark ? 'bg-neutral-700 hover:bg-neutral-600 text-white' : 'bg-neutral-800 hover:bg-neutral-700 text-white'} font-semibold py-6 rounded-lg transition-all duration-300 ${poppins.className}`}
               disabled={isLoading}
+              onClick={() => form.handleSubmit(onSubmit)()}
             >
               {isLoading ? (
                 <>

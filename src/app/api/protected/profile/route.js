@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { withAuth, getAuthUser } from "@/lib/api-security";
+import { withAuth, getAuthUser } from "@/lib/api";
 import prisma from "@/lib/prisma";
 
 /**

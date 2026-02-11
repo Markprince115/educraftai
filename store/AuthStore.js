@@ -27,8 +27,15 @@ const useAuthStore = create(
         setToken: (token) => set(() => ({ token })),
         setIsLoading: (isLoading) => set(() => ({ isLoading })),
         setError: (error) => set(() => ({ error })),
-        setAuth: (user, token) =>
-          set(() => ({ user, token, isAuthenticated: true })),
+        setAuth: (user, token) => {
+          // persist cookie so server-side middleware can read it
+          if (typeof document !== 'undefined') {
+            document.cookie = `auth-token=${token}; path=/; max-age=${7 * 24 * 60 * 60}; samesite=Lax`
+          }
+          // configure axios instance for subsequent requests
+          api.defaults.headers.common['Authorization'] = `Bearer ${token}`
+          set(() => ({ user, token, isAuthenticated: true }))
+        },
 
         // actions
         login: async (email, password) => {
@@ -51,9 +58,13 @@ const useAuthStore = create(
         },
 
         logout: () => {
-          // clear persisted token via persist middleware
-          set(() => ({ user: null, token: null, isAuthenticated: false }));
-          delete api.defaults.headers.common['Authorization'];
+            // clear persisted token via persist middleware
+            set(() => ({ user: null, token: null, isAuthenticated: false }));
+            delete api.defaults.headers.common['Authorization'];
+            // remove cookie so middleware stops treating user as authenticated
+            if (typeof document !== 'undefined') {
+              document.cookie = 'auth-token=; path=/; max-age=0'
+            }
         },
 
         fetchUserFromToken: async () => {

@@ -90,6 +90,16 @@ export function validatePasswordStrength(password) {
   };
 }
 
+export const getUserAuth = async (username, email, password) => {
+  const cookieStore = await cookies();
+  const token = cookieStore.get("token")?.value;
+  if (!token) return null;
+  const user = await getUserFromToken(token);
+  if (!user) return null;
+  return user;
+}
+
+
 /**
  * Generate token (imported from jwt.js for convenience)
  */

@@ -7,7 +7,11 @@ import prisma from "@/lib/prisma";
  * Fetch the authenticated user's complete profile
  */
 async function handleGET(request) {
-  const { userId } = getAuthUser(request);
+  const authUser = await getAuthUser(request);
+  if (!authUser) {
+    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  }
+  const { userId } = authUser;
 
   const user = await prisma.user.findUnique({
     where: { id: userId },

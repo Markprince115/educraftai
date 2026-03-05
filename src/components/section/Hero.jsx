@@ -28,7 +28,7 @@ const FeatureIcon = ({ Icon, label, isActive, onClick, delay = 0 }) => (
   >
     <div className={`p-3 rounded-xl ${isActive ? 'bg-neutral-700/10 dark:bg-neutral-600/20' : 'bg-gray-100 dark:bg-gray-700'}`}>
       <Icon className={`w-6 h-6 ${isActive ? 'text-blue-600 dark:text-blue-400' : 'text-gray-600 dark:text-gray-400'}`} />
-    </div>
+  </div>
     <span className={`text-xs font-semibold uppercase tracking-wider ${isActive ? 'text-blue-700 dark:text-blue-300' : 'text-gray-600 dark:text-gray-400'} ${poppins.className}`}>
       {label}
     </span>
@@ -36,7 +36,7 @@ const FeatureIcon = ({ Icon, label, isActive, onClick, delay = 0 }) => (
 )
 
 const Hero = () => {
-  const { theme } = useTheme()
+   const { theme } = useTheme()
   const [mounted, setMounted] = useState(false)
   const [activeTab, setActiveTab] = useState(0)
 
@@ -128,13 +128,13 @@ const Hero = () => {
   // During SSR and the very first client render, don't depend on theme.
   // This keeps the server and client markup identical and prevents hydration warnings.
   if (!mounted) {
-    return (
+  return (
       <section className="relative overflow-hidden py-20 px-6 sm:px-8 lg:px-16 bg-white">
         <div className="max-w-7xl mx-auto">
           <div className="py-16 text-center">
             <h1 className={`text-4xl sm:text-5xl font-semibold text-gray-900 ${poppins.className}`}>
               Loading experience…
-            </h1>
+          </h1>
           </div>
         </div>
       </section>
@@ -160,8 +160,8 @@ const Hero = () => {
             <span className={`text-sm font-medium text-gray-800 dark:text-gray-200 ${poppins.className}`}>{f.label}</span>
           </motion.div>
         ))}
-      </div>
-      
+        </div>
+
       <div className="max-w-7xl mx-auto">
         {/* Main Content */}
         {/* AI powered education platform badge with a blue transparent background */}
@@ -268,7 +268,7 @@ const Hero = () => {
                   <h3 className={`text-lg font-bold ${isDark ? 'text-white' : 'text-gray-900'} ${poppins.className}`}>
                     {tabs[activeTab].content.title}
                   </h3>
-                </div>
+          </div>
 
                 {/* Card Content */}
                 <div className={`space-y-4 text-gray-700 dark:text-gray-300 ${poppins.className}`}>

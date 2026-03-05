@@ -30,7 +30,7 @@ const useAuthStore = create(
         setAuth: (user, token) => {
           // persist cookie so server-side middleware can read it
           if (typeof document !== 'undefined') {
-            document.cookie = `auth-token=${token}; path=/; max-age=${7 * 24 * 60 * 60}; samesite=Lax`
+            document.cookie = `token=${token}; path=/; max-age=${7 * 24 * 60 * 60}; samesite=Lax`
           }
           // configure axios instance for subsequent requests
           api.defaults.headers.common['Authorization'] = `Bearer ${token}`
@@ -38,13 +38,18 @@ const useAuthStore = create(
         },
 
         // actions
-        login: async (email, password) => {
+        login: async (username, password) => {
           set(() => ({ isLoading: true, error: null }));
           try {
-            const { data } = await api.post('/auth/login', { email, password });
+            const { data } = await api.post('/auth/login', { username, password });
 
             // update store (persist middleware will save token)
             set(() => ({ user: data.user, token: data.token, isLoading: false, isAuthenticated: true }));
+
+            // set the cookie so server side helpers can read it
+            if (typeof document !== 'undefined') {
+              document.cookie = `token=${data.token}; path=/; max-age=${7 * 24 * 60 * 60}; samesite=Lax`;
+            }
 
             // update axios header for subsequent requests
             api.defaults.headers.common['Authorization'] = `Bearer ${data.token}`;
@@ -63,7 +68,7 @@ const useAuthStore = create(
             delete api.defaults.headers.common['Authorization'];
             // remove cookie so middleware stops treating user as authenticated
             if (typeof document !== 'undefined') {
-              document.cookie = 'auth-token=; path=/; max-age=0'
+              document.cookie = 'token=; path=/; max-age=0'
             }
         },
 
@@ -74,7 +79,7 @@ const useAuthStore = create(
           set(() => ({ isLoading: true, error: null }));
           try {
             api.defaults.headers.common['Authorization'] = `Bearer ${token}`;
-            const { data: user } = await api.get('/auth/me');
+            const { data: user } = await api.get('/auth/user');
 
             if (user) {
               set(() => ({ user, isLoading: false, isAuthenticated: true }));

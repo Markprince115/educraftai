@@ -1,77 +1,120 @@
-// gemini ai to create lesson plans and study note
+// gemini ai — study notes & lesson plan generation
 import { GoogleGenerativeAI } from "@google/generative-ai";
+
+if (!process.env.GEMINI_API_KEY) {
+  throw new Error("GEMINI_API_KEY environment variable is required");
+}
 
 const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY);
 
-// gemini pro model
+// BUG FIX 1: "gemini-pro" is deprecated — use "gemini-1.5-flash"
 export const getGenerativeModel = () => {
-    return genAI.getGenerativeModel({ model: "gemini-pro" });
+  return genAI.getGenerativeModel({ model: "gemini-1.5-flash" });
 };
 
-//function to generate studynote
-export const generateStudyNote = async (topic, studentClass) => {
+// BUG FIX 2: Gemini SDK v1+ wraps the response inside result.response
+// The old code checked result.text() first which throws — result.response.text() is correct
+function extractText(result) {
+  if (!result) return "";
+
+  // Primary: Gemini SDK standard path
+  if (typeof result.response?.text === "function") {
+    try {
+      return result.response.text();
+    } catch (e) {
+      console.warn("result.response.text() failed:", e);
+    }
+  }
+  // Fallback: direct text() method
+  if (typeof result.text === "function") {
+    try {
+      return result.text();
+    } catch (e) {
+      console.warn("result.text() failed:", e);
+    }
+  }
+  // Fallback: candidates array
+  if (Array.isArray(result.candidates)) {
+    const text = result.candidates
+      .map((c) => c.content?.parts?.map((p) => p.text || "").join("") || "")
+      .join("\n");
+    if (text) return text;
+  }
+  return String(result);
+}
+
+// Generate study notes
+export const generateStudyNote = async (topic, studentClass, classLevel = "") => {
+  try {
     const model = getGenerativeModel();
-    const systemPrompt = `You are an expert educational content creator specializing in creating clear, comprehensive study notes. Your notes should be:
-        - Title: clear and descriptive of the topic
-        - Well-organized with clear headings and subheadings
-        - Written at the appropriate reading level for the student
-        - Include key concepts, definitions, and examples
-        - Examples and illustrations for clarity
-        - Include memory aids or mnemonics where helpful
-        - End with a brief summary of key takeaways.
-        
-        Format the output in clean markdown with proper headings, bullet points, and formatting. make the content appropriate for the specified class level.`;
-        const userPrompt = `Create a detailed study note on the topic "${topic}" for a class of "${studentClass}". The study notes should include learning objectives, key concepts to be covered, suggested activities, examples, and brief assessment suggestions.`;
 
-        const result =  await model.generateContent({
-            temperature: 0.7,
-            maxOutputTokens: 1000,
-            system: systemPrompt,
-            user: userPrompt,
-        });
+    const prompt = `You are an expert educational content creator. Create detailed, well-structured study notes.
 
-        return result.response.text();
-};
+Topic: "${topic}"
+Student Class: "${studentClass}"
+${classLevel ? `Difficulty Level: ${classLevel}` : ""}
 
-// function to generate lesson plan
-export const generateLessonPlan = async (topic, studentClass, options = {}) => {
-    const model = getGenerativeModel();
-    const systemPrompt = `You are an expert curriculum designer and educator. Create detailed, standards-aligned lesson plans that are:
-        - Clearly structured with timing for each section
-        - Include engaging activities and discussions
-        - Have measurable learning objectives
-        - Include assessment strategies
-        - Provide differentiation suggestions for diverse learners
-        - Include required materials and resources.
-        
-        format the output in clean markdown with proper headings, bullet points, and formatting. make the content appropriate for the specified class level.`;
-    // Safely pull options with defaults
-    const duration = options.duration || 45;
-    const gradeLevel = options.gradeLevel || studentClass;
-    const objectives = options.objectives || "";
-    const userPrompt = `Create a detailed ${duration}-minute lesson plan on "${topic}" for ${gradeLevel} students.
-         ${objectives ? `Learning objectives to focus on: ${objectives}` : ""}
+Format the study notes in clean markdown with:
+- A clear descriptive title
+- Learning Objectives (3–5 bullet points)
+- Key Concepts with definitions and explanations
+- Examples and illustrations for each key concept
+- Memory aids or mnemonics where helpful
+- Summary of Key Takeaways
 
-         Please structure the lesson plan with:
-         1. Lesson Overview (topic, grade level, duration)
-         2. Learning Objectives (3-5 measurable objectives)
-         3. Materials Needed
-         4. Lesson Outline with Timing:
-         - Introduction/Hook
-         - Direct Instruction
-         - Guided Practice
-         - Independent Practice
-         - Closure/Summary
-         5. Assessment Strategies
-         6. Differentiation Suggestions
-         7. Extension Activities (if time permits)
+Make the language and complexity fully appropriate for the specified class level.`;
 
-         Make the activities age-appropriate and engaging.`;
     const result = await model.generateContent({
-        temperature: 0.7,
-        maxOutputTokens: 1500,
-        system: systemPrompt,
-        user: userPrompt,
+      contents: [{ role: "user", parts: [{ text: prompt }] }],
+      generationConfig: { temperature: 0.7, maxOutputTokens: 1500 },
     });
-    return result.response.text();
+
+    return extractText(result);
+  } catch (err) {
+    console.error("Error generating study note:", err);
+    throw err;
+  }
+};
+
+// Generate lesson plan
+export const generateLessonPlan = async (topic, gradeLevel, options = {}) => {
+  try {
+    const model = getGenerativeModel();
+
+    const duration = options.duration || 45;
+    const objectives = options.objectives || "";
+
+    const prompt = `You are an expert curriculum designer. Create a detailed, standards-aligned lesson plan.
+
+Topic: "${topic}"
+Grade Level: "${gradeLevel}"
+Duration: ${duration} minutes
+${objectives ? `Learning Objectives Focus: ${objectives}` : ""}
+
+Structure the lesson plan in clean markdown with:
+1. Lesson Overview (topic, grade level, duration)
+2. Learning Objectives (3–5 measurable objectives)
+3. Materials Needed
+4. Lesson Outline with Timing:
+   - Introduction / Hook
+   - Direct Instruction
+   - Guided Practice
+   - Independent Practice
+   - Closure / Summary
+5. Assessment Strategies
+6. Differentiation Suggestions
+7. Extension Activities (if time permits)
+
+Make all activities age-appropriate, engaging, and practical.`;
+
+    const result = await model.generateContent({
+      contents: [{ role: "user", parts: [{ text: prompt }] }],
+      generationConfig: { temperature: 0.7, maxOutputTokens: 1800 },
+    });
+
+    return extractText(result);
+  } catch (err) {
+    console.error("Error generating lesson plan:", err);
+    throw err;
+  }
 };

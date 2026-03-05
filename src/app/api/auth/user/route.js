@@ -4,7 +4,11 @@ import { withAuth, getAuthUser } from "@/lib/api";
 
 // GET: Fetch authenticated user profile
 async function handleGET(request, context) {
-    const { userId } = getAuthUser(request);
+    const authUser = await getAuthUser(request);
+    if (!authUser) {
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    }
+    const { userId } = authUser;
 
     const user = await prisma.user.findUnique({
         where: {
@@ -29,7 +33,11 @@ async function handleGET(request, context) {
 
 // PUT: Update user profile (username only)
 async function handlePUT(request, context) {
-    const { userId } = getAuthUser(request);
+    const authUser = await getAuthUser(request);
+    if (!authUser) {
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    }
+    const { userId } = authUser;
     const body = await request.json();
     const { username } = body;
 

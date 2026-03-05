@@ -22,7 +22,7 @@ export default function RootLayout({ children }) {
   // mismatch when the client theme provider applies a class to <html>.
 
   return (
-    <html lang="en">
+    <html lang="en" className="light">
       <body
         className={`${poppins.variable} font-poppins antialiased`}
       >

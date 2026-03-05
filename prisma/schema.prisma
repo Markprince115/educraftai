@@ -6,6 +6,7 @@
 
 generator client {
   provider = "prisma-client-js"
+  output   = "../src/generated/prisma"
 }
 
 datasource db {
@@ -32,6 +33,7 @@ model User {
   updatedAt         DateTime         @updatedAt
   forgotPasswords   ForgotPassword[]
   sessions          Session[]
+  contentGenerations ContentGeneration[]
 }
 
 model ForgotPassword {
@@ -61,4 +63,21 @@ model Session {
   @@index([userId])
   @@index([expiresAt])
   @@index([userId, expiresAt])
+}
+
+// model to persist AI-generated content for users
+model ContentGeneration {
+  id               String   @id @default(cuid())
+  userId           String
+  type             String
+  subject          String?
+  gradeLevel       String?
+  topics           String?
+  generatedContent String
+  createdAt        DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([type])
 }

@@ -1,4 +1,6 @@
 import bcrypt from "bcryptjs";
+import { cookies } from 'next/headers';
+import { getUserFromToken } from './jwt';
 
 /**
  * Hash password using bcryptjs
@@ -91,7 +93,7 @@ export function validatePasswordStrength(password) {
 }
 
 export const getUserAuth = async (username, email, password) => {
-  const cookieStore = await cookies();
+  const cookieStore = cookies();
   const token = cookieStore.get("token")?.value;
   if (!token) return null;
   const user = await getUserFromToken(token);
